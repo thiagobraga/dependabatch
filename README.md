@@ -79,7 +79,7 @@ install from a checkout with `cargo install --path crates/dependabatch-cli`.
 | `--regen-image node:24` | docker image used for lockfile regen |
 | `--no-regen` | skip lockfile regeneration (manifest edits only) |
 
-The batch PR body carries a table of every bump plus `Close #12, Close #14`,
+The batch PR body carries a table of every bump plus a `Closes #12` cell per row,
 so GitHub cross-links the originals and `dependabatch close` / `dependabatch merge`
 knows which PRs to close.
 
