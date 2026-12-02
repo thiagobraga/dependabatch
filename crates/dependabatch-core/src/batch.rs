@@ -68,15 +68,12 @@ pub fn batch_body(plan: &Plan) -> String {
     ));
     out.push_str("| PR | Update |\n| --- | --- |\n");
     for pr in &plan.included {
-        out.push_str(&format!("| #{} | `{}` |\n", pr.number, pr.describe()));
+        out.push_str(&format!(
+            "| Closes #{} | `{}` |\n",
+            pr.number,
+            pr.describe()
+        ));
     }
-    let list = plan
-        .included
-        .iter()
-        .map(|pr| format!("Close #{}", pr.number))
-        .collect::<Vec<_>>()
-        .join(", ");
-    out.push_str(&format!("\n{list}\n"));
     out.push_str(&format!(
         "\n---\n<sub>Batched by [dependabatch](https://github.com/thiagobraga/dependabatch) v{}.</sub>\n",
         env!("CARGO_PKG_VERSION")
@@ -84,14 +81,16 @@ pub fn batch_body(plan: &Plan) -> String {
     out
 }
 
-/// Parse superseded PR numbers from a batch PR body (`Close #12, Close #14` or
+/// Parse superseded PR numbers from a batch PR body (a `| Closes #12 | ... |` table row, `Close #12, Close #14` or
 /// `**Supersedes:** #12, #14`).
 pub fn parse_superseded_prs(body: &str) -> Vec<u64> {
     let mut out = Vec::new();
     for line in body.lines() {
         let trimmed = line.trim();
         let lower = trimmed.to_ascii_lowercase();
-        if !(lower.starts_with("close ")
+        let is_row = lower.starts_with("| close");
+        if !(is_row
+            || lower.starts_with("close ")
             || lower.starts_with("closes ")
             || lower.starts_with("**supersedes:**")
             || lower.starts_with("supersedes:"))
@@ -547,8 +546,7 @@ mod tests {
         ];
         let plan = select(&prs, false);
         let body = batch_body(&plan);
-        assert!(body.contains("Close #1, Close #2"));
-        assert!(body.contains("| #1 | `vue 1.0.0 -> 1.1.0` |"));
+        assert!(body.contains("| Closes #1 | `vue 1.0.0 -> 1.1.0` |"));
         assert_eq!(parse_superseded_prs(&body), vec![1, 2]);
     }
 
@@ -557,8 +555,8 @@ mod tests {
         let legacy = "| #10 | `foo` |\n\n**Supersedes:** #10, #12. The originals close.\n";
         assert_eq!(parse_superseded_prs(legacy), vec![10, 12]);
 
-        let closes = "Close #333, Close #334, Closes #361\n";
-        assert_eq!(parse_superseded_prs(closes), vec![333, 334, 361]);
+        let closes = "| Closes #7 | `x` |\nClose #333, Close #334, Closes #361\n";
+        assert_eq!(parse_superseded_prs(closes), vec![7, 333, 334, 361]);
     }
 
     #[test]
@@ -595,6 +593,6 @@ mod tests {
             preview.starts_with("chore(deps): batch bump 2 dependencies via dependabatch"),
             "preview starts with the PR title"
         );
-        assert!(preview.contains("Close #1, Close #2"));
+        assert!(preview.contains("| Closes #1 |"));
     }
 }
